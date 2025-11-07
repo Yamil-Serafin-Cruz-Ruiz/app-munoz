@@ -1,30 +1,69 @@
-"use client"
-import { useState } from "react"
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, Image, ImageBackground } from "react-native"
-
-import { UserIcon, LockClosedIcon } from 'react-native-heroicons/outline';
-import logoImage from "./assets/muñoz_logo.png"
-import backgroundImage from "./assets/negocio.png" // Cambia esta ruta a tu imagen
+import React, { useState, useContext } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  Image,
+  ImageBackground,
+  ActivityIndicator,
+} from "react-native";
+import { UserIcon, LockClosedIcon } from "react-native-heroicons/outline";
+import { AuthContext } from "../context/AuthContext"; // 👈 Importamos el contexto
+import logoImage from "../assets/muñoz_logo.png";
+import backgroundImage from "../assets/negocio.png";
 
 const LoginScreen = () => {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const { login } = useContext(AuthContext); // 👈 Accedemos al método global de login
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (email === "" || password === "") {
-      Alert.alert("Error", "Por favor completa todos los campos")
-      return
+      Alert.alert("Error", "Por favor completa todos los campos");
+      return;
     }
 
-    Alert.alert("Éxito", "Iniciando sesión...")
-    console.log("Email:", email, "Password:", password)
-  }
+    setLoading(true);
+
+    try {
+      const response = await fetch("http://10.184.1.80:3000/api//login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        // 🔹 Guardamos los datos del usuario en el contexto
+        await login(data.user);
+
+        Alert.alert("Éxito", "Inicio de sesión correcto");
+      } else {
+        Alert.alert("Error", data.message || "Credenciales incorrectas");
+      }
+    } catch (error) {
+      console.log("Error al iniciar sesión:", error);
+      Alert.alert("Error", "No se pudo conectar con el servidor");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <ImageBackground source={backgroundImage} style={styles.backgroundImage} resizeMode="cover">
+    <ImageBackground
+      source={backgroundImage}
+      style={styles.backgroundImage}
+      resizeMode="cover"
+    >
       <View style={styles.overlay} />
       <View style={styles.container}>
-        {/* Logo y Bienvenida */}
         <View style={styles.header}>
           <View style={styles.logo}>
             <Image
@@ -40,9 +79,7 @@ const LoginScreen = () => {
           <Text style={styles.appName}>Muñoz AutoPartes</Text>
         </View>
 
-        {/* Formulario */}
         <View style={styles.form}>
-          {/* Campo de Email */}
           <Text style={styles.label}>Inicia Sesión</Text>
           <View style={styles.inputBox}>
             <UserIcon size={24} color="#666" />
@@ -52,13 +89,13 @@ const LoginScreen = () => {
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
+              autoCapitalize="none"
             />
           </View>
 
-          {/* Campo de Contraseña */}
           <Text style={styles.label}>Contraseña</Text>
           <View style={styles.inputBox}>
-            <LockClosedIcon name="lock-outline" size={24} color="#666" />
+            <LockClosedIcon size={24} color="#666" />
             <TextInput
               style={styles.input}
               placeholder="Ingresa tu Contraseña"
@@ -68,15 +105,22 @@ const LoginScreen = () => {
             />
           </View>
 
-          {/* Botón de Login */}
-          <TouchableOpacity style={styles.button} onPress={handleLogin}>
-            <Text style={styles.buttonText}>Iniciar Sesión</Text>
+          <TouchableOpacity
+            style={styles.button}
+            onPress={handleLogin}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.buttonText}>Iniciar Sesión</Text>
+            )}
           </TouchableOpacity>
         </View>
       </View>
     </ImageBackground>
-  )
-}
+  );
+};
 
 const styles = StyleSheet.create({
   backgroundImage: {
@@ -86,7 +130,7 @@ const styles = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(34, 146, 80, 0.75)", // Verde con 75% de opacidad
+    backgroundColor: "rgba(34, 146, 80, 0.75)",
   },
   container: {
     flex: 1,
@@ -148,6 +192,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#fff",
   },
-})
+});
 
-export default LoginScreen
+export default LoginScreen;
